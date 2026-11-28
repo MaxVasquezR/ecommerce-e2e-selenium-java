@@ -1,48 +1,33 @@
 package com.idat.qa.driver;
 
+import com.idat.qa.config.ConfigReader;
+import net.thucydides.core.webdriver.ThucydidesWebDriverSupport;
 import org.openqa.selenium.WebDriver;
 
 /**
- * Guarda un WebDriver por hilo, lo que permite ejecutar Chrome y Edge en paralelo sin que se mezclen sesiones.
+ * Acceso al WebDriver del escenario en curso.
+ * <p>
+ * El navegador lo crea Serenity con ProjectDriverSource (que usa DriverFactory) y lo guarda por hilo,
+ * así que cada escenario tiene su propio navegador. Serenity lo cierra al terminar el escenario.
  */
 public final class DriverManager {
-
-    private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
-    private static final ThreadLocal<BrowserType> BROWSER = new ThreadLocal<>();
 
     private DriverManager() {
     }
 
-    public static void start(BrowserType browser) {
-        DRIVER.set(DriverFactory.create(browser));
-        BROWSER.set(browser);
-    }
-
     public static WebDriver getDriver() {
-        WebDriver driver = DRIVER.get();
+        WebDriver driver = ThucydidesWebDriverSupport.getDriver();
         if (driver == null) {
-            throw new IllegalStateException("El WebDriver no fue iniciado en este hilo");
+            throw new IllegalStateException("Serenity no tiene un WebDriver para este hilo");
         }
         return driver;
     }
 
     public static boolean hasDriver() {
-        return DRIVER.get() != null;
+        return ThucydidesWebDriverSupport.isDriverInstantiated();
     }
 
     public static BrowserType getBrowser() {
-        return BROWSER.get();
-    }
-
-    public static void quit() {
-        WebDriver driver = DRIVER.get();
-        if (driver != null) {
-            try {
-                driver.quit();
-            } finally {
-                DRIVER.remove();
-                BROWSER.remove();
-            }
-        }
+        return BrowserType.from(ConfigReader.get("browser"));
     }
 }

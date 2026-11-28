@@ -10,7 +10,7 @@
     <packaging>jar</packaging>
 
     <name>E-commerce E2E Selenium Java</name>
-    <description>Automatizacion E2E del flujo de ventas de automationexercise.com con Selenium WebDriver, TestNG y Page Object Model</description>
+    <description>Automatizacion E2E del flujo de ventas de automationexercise.com con Selenium WebDriver, Cucumber, TestNG, Serenity BDD y Page Object Model</description>
 
     <properties>
         <maven.compiler.release>17</maven.compiler.release>
@@ -19,13 +19,61 @@
 
         <selenium.version>4.53.0</selenium.version>
         <testng.version>7.12.0</testng.version>
+        <!-- Versión de Cucumber con la que está construido Serenity 5.4.2 -->
+        <cucumber.version>8.0.4</cucumber.version>
+        <serenity.version>5.4.2</serenity.version>
         <slf4j.version>2.0.17</slf4j.version>
-        <surefire.version>3.5.6</surefire.version>
+        <failsafe.version>3.5.6</failsafe.version>
         <compiler.version>3.16.0</compiler.version>
 
-        <!-- Suite por defecto: single-browser (usa -Dbrowser). Alternativa: -Dsuite=cross-browser -->
-        <suite>single-browser</suite>
+        <!--
+          Por defecto se ejecutan los dos runners (Chrome y Edge), cada uno en su propio proceso y en paralelo.
+          Con -Dbrowser=chrome o -Dbrowser=edge, los perfiles de abajo dejan solo el runner de ese navegador.
+        -->
+        <runners>**/runners/*CucumberIT.java</runners>
+        <!-- Filtro de escenarios por etiquetas: -Dtags="@login" (vacío = todos) -->
+        <tags></tags>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>solo-chrome</id>
+            <activation>
+                <property>
+                    <name>browser</name>
+                    <value>chrome</value>
+                </property>
+            </activation>
+            <properties>
+                <runners>**/runners/ChromeCucumberIT.java</runners>
+            </properties>
+        </profile>
+        <profile>
+            <id>solo-edge</id>
+            <activation>
+                <property>
+                    <name>browser</name>
+                    <value>edge</value>
+                </property>
+            </activation>
+            <properties>
+                <runners>**/runners/EdgeCucumberIT.java</runners>
+            </properties>
+        </profile>
+    </profiles>
+
+    <dependencyManagement>
+        <dependencies>
+            <!-- Alinea todos los módulos de Selenium (incluidos los que trae Serenity) a la misma versión -->
+            <dependency>
+                <groupId>org.seleniumhq.selenium</groupId>
+                <artifactId>selenium-bom</artifactId>
+                <version>${selenium.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <dependency>
@@ -38,6 +86,53 @@
             <artifactId>testng</artifactId>
             <version>${testng.version}</version>
             <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-java</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-testng</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- Inyección de dependencias: comparte el estado del escenario (TestContext) entre las clases de steps -->
+        <dependency>
+            <groupId>io.cucumber</groupId>
+            <artifactId>cucumber-picocontainer</artifactId>
+            <version>${cucumber.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.serenity-bdd</groupId>
+            <artifactId>serenity-core</artifactId>
+            <version>${serenity.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>net.serenity-bdd</groupId>
+            <artifactId>serenity-cucumber</artifactId>
+            <version>${serenity.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!--
+          Dependencia opcional de TestNG. Serenity inspecciona las clases de la pila de llamadas (incluidas las de
+          TestNG) al tomar capturas, y sin Guice esa inspección falla con NoClassDefFoundError.
+        -->
+        <dependency>
+            <groupId>com.google.inject</groupId>
+            <artifactId>guice</artifactId>
+            <version>5.1.0</version>
+            <scope>test</scope>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.google.guava</groupId>
+                    <artifactId>guava</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- Silencia los avisos "No SLF4J providers were found" de las dependencias de Selenium -->
         <dependency>
@@ -55,16 +150,51 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>${compiler.version}</version>
             </plugin>
+            <!--
+              Ejecución con "mvn clean verify" (configuración estándar de Serenity):
+                1. integration-test: failsafe ejecuta los runners de Cucumber. Las fallas no cortan el build todavía.
+                2. post-integration-test: Serenity genera el reporte con los resultados de los dos navegadores.
+                3. verify: failsafe hace fallar el build si alguna prueba falló (el reporte ya quedó generado).
+            -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-surefire-plugin</artifactId>
-                <version>${surefire.version}</version>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <version>${failsafe.version}</version>
                 <configuration>
-                    <suiteXmlFiles>
-                        <suiteXmlFile>src/test/resources/suites/${suite}.xml</suiteXmlFile>
-                    </suiteXmlFiles>
+                    <includes>
+                        <include>${runners}</include>
+                    </includes>
+                    <!-- Un proceso (JVM) por runner: Chrome y Edge se ejecutan en paralelo sin compartir estado -->
+                    <forkCount>2</forkCount>
+                    <reuseForks>false</reuseForks>
                     <argLine>-Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8</argLine>
+                    <systemPropertyVariables>
+                        <cucumber.filter.tags>${tags}</cucumber.filter.tags>
+                    </systemPropertyVariables>
                 </configuration>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- También se puede regenerar el reporte sin ejecutar las pruebas: mvn serenity:aggregate -->
+            <plugin>
+                <groupId>net.serenity-bdd.maven.plugins</groupId>
+                <artifactId>serenity-maven-plugin</artifactId>
+                <version>${serenity.version}</version>
+                <executions>
+                    <execution>
+                        <id>serenity-reports</id>
+                        <phase>post-integration-test</phase>
+                        <goals>
+                            <goal>aggregate</goal>
+                        </goals>
+                    </execution>
+                </executions>
             </plugin>
         </plugins>
     </build>
