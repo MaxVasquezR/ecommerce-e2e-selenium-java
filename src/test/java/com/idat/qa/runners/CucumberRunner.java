@@ -10,7 +10,11 @@ import io.cucumber.testng.CucumberOptions;
  * Maven (failsafe) lanza cada runner en su propio proceso, así que Chrome y Edge corren en paralelo sin
  * compartir estado. La propiedad "context" es la que usa Serenity para distinguir los resultados de cada
  * navegador en el reporte.
+ * <p>
+ * Cucumber marca su runner de TestNG como obsoleto (recomienda el motor de JUnit Platform), pero sigue siendo
+ * compatible con la versión de Cucumber que usa Serenity 5.4.2. Se mantiene porque el proyecto se ejecuta con TestNG.
  */
+@SuppressWarnings("removal")
 @CucumberOptions(
         features = "classpath:features",
         glue = "com.idat.qa.steps",
