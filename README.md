@@ -155,7 +155,7 @@ Se agregan a cualquiera de los comandos anteriores:
 | Opción | Efecto | Ejemplo |
 |---|---|---|
 | `-Dheadless=true` | Ejecuta sin abrir la ventana del navegador (servidores o CI) | `mvn clean verify -Dheadless=true` |
-| `-Dexplicit.wait.seconds=<n>` | Cambia el tiempo máximo de espera de los elementos (por defecto 15) | `mvn clean verify -Dexplicit.wait.seconds=30` |
+| `-Dexplicit.wait.seconds=<n>` | Cambia el tiempo máximo de espera de los elementos (por defecto 15) | `mvn clean verify "-Dexplicit.wait.seconds=30"` |
 | `-D<clave>=<valor>` | Sobrescribe cualquier valor de `config.properties` | `mvn clean verify -Dblock.ads=false` |
 
 ### 5.6 Ver el reporte de Serenity
@@ -171,7 +171,7 @@ mvn serenity:aggregate
 ### 5.7 Notas
 
 - `mvn clean test` **no** ejecuta los escenarios: las pruebas E2E corren en la fase `verify` (plugin Failsafe).
-- Las comillas en `-Dtags="..."` son necesarias porque las expresiones llevan espacios (`@login or @carrito`).
+- Las comillas en `-Dtags="..."` son necesarias porque las expresiones llevan espacios (`@login or @carrito`). En PowerShell, las opciones con puntos van completas entre comillas (`"-Dexplicit.wait.seconds=30"`); sin ellas, Maven muestra `Unknown lifecycle phase`.
 - La primera ejecución tarda más, porque se descargan las dependencias y los drivers.
 - `clean` borra la carpeta `target`, incluido el reporte anterior de Serenity.
 - Si un escenario falla, el reporte queda disponible con el detalle del error y la captura del paso que falló, y el build termina en `BUILD FAILURE`.
@@ -240,7 +240,7 @@ src/test/java/com/idat/qa
 ├── models/       Modelos de datos (User, Product, CartItem, PaymentCard)
 ├── pages/        Page Objects
 ├── runners/      Runners de Cucumber: ChromeCucumberIT y EdgeCucumberIT
-├── steps/        Step definitions (CuentaSteps, CarritoSteps, CheckoutSteps), Hooks y TestContext
+├── steps/        Step definitions (AccountSteps, CartSteps, CheckoutSteps), Hooks y TestContext
 └── utils/        Datos de prueba y capturas
 src/test/resources
 ├── features/            Escenarios en Gherkin, una carpeta por módulo

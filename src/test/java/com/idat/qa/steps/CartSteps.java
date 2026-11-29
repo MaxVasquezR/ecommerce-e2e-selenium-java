@@ -16,12 +16,12 @@ import static org.testng.Assert.assertEquals;
 /**
  * Pasos del catálogo de productos y del carrito.
  */
-public class CarritoSteps {
+public class CartSteps {
 
     private final TestContext context;
     private ProductDetailPage productDetailPage;
 
-    public CarritoSteps(TestContext context) {
+    public CartSteps(TestContext context) {
         this.context = context;
     }
 

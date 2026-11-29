@@ -19,14 +19,14 @@ import static org.testng.Assert.assertTrue;
 /**
  * Pasos de registro, inicio y cierre de sesión, y eliminación de la cuenta.
  */
-public class CuentaSteps {
+public class AccountSteps {
 
     private final TestContext context;
     private LoginPage loginPage;
     private AccountCreatedPage accountCreatedPage;
     private String accountDeletedTitle;
 
-    public CuentaSteps(TestContext context) {
+    public AccountSteps(TestContext context) {
         this.context = context;
     }
 
